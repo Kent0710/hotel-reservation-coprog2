@@ -1,0 +1,1 @@
+reservationId=d422572b-889f-40c2-a6ed-30a0411994ab,userId=87d52802-4f54-4244-9e59-8f2618cd0a03,startDateTime=2026-01-01 14:30,endDateTime=2026-02-01 14:30,guests=10,facilities=Single Room-Single Room-Single Room-Single Room-Single Room-,grandTotal=7500.00,amountPaid=3750.00,balance=3750.00,status=With-Balance,checkedIn=Guest Checked-In

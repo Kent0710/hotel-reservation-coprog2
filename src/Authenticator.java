@@ -1,0 +1,157 @@
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
+import java.util.Objects;
+
+
+public class Authenticator {
+    // GIVEN ROLE ACTS AS ENUM
+    public final static String CLIENT_AUTH_ROLE_NAME = "client";
+    public final static String RECEPTIONIST_AUTH_ROLE_NAME = "receptionist";
+    public final static String MANAGER_AUTH_ROLE_NAME = "manager";
+
+    // GIVEN AUTH FLOWS AS ENUM
+    public static int REGISTER_FLOW = 0;
+    public static int SIGN_IN_FLOW = 1;
+
+    // Auth Role Choice for a given session
+    public static String authRoleName;
+
+    public static User handleAuthentication() {
+        System.out.println("Register or Sign in as (client, receptionist, or manager)");
+        System.out.print("Please type your role: ");
+
+        authRoleName = Utils.scanner.nextLine().trim().toLowerCase();
+
+        if (
+                !Objects.equals(authRoleName, "client") &&
+                        !Objects.equals(authRoleName, "receptionist") &&
+                        !Objects.equals(authRoleName, "manager")
+        ) {
+            System.out.println("Invalid role. Try again.\n");
+            return handleAuthentication();
+        }
+
+        System.out.println("Register or Sign In?");
+        System.out.println("Register [0]");
+        System.out.println("Sign In [1]");
+        System.out.print("Enter the number: ");
+
+        int authFlowChoice = Utils.scanner.nextInt();
+        Utils.scanner.nextLine(); // Consume the leftover newline character
+
+        User user = null;
+        if (authFlowChoice == REGISTER_FLOW) {
+            user = handleRegister();
+        } else if (authFlowChoice == SIGN_IN_FLOW) {
+            user = handleSignIn(); // Now activated!
+        } else {
+            System.out.println("Choice not recognized. Try again.\n");
+            return handleAuthentication();
+        }
+
+        return user;
+    }
+
+    private static User handleRegister() {
+        System.out.println("\n --- Register ---");
+        System.out.print("Enter last name: ");
+        String lastName = Utils.scanner.nextLine();
+        System.out.print("Enter middle name (leave blank if not applicable): ");
+        String middleName = Utils.scanner.nextLine();
+        System.out.print("Enter first name: ");
+        String firstName = Utils.scanner.nextLine();
+        System.out.print("Enter address: ");
+        String address = Utils.scanner.nextLine();
+        System.out.print("Enter contact number: ");
+        String contactNumber = Utils.scanner.nextLine();
+        System.out.print("Enter email address: ");
+        String emailAddress = Utils.scanner.nextLine();
+
+        System.out.println("AUTHENTICATOR: Register field done.");
+
+        switch (authRoleName) {
+            case CLIENT_AUTH_ROLE_NAME -> {
+                System.out.println("Creating a client object.");
+                return new Client(lastName, middleName, firstName, address, contactNumber, emailAddress);
+            }
+            case RECEPTIONIST_AUTH_ROLE_NAME -> {
+                System.out.println("Creating a receptionist object");
+                return new Receptionist(lastName, middleName, firstName, address, contactNumber, emailAddress);
+            }
+            case MANAGER_AUTH_ROLE_NAME -> {
+                System.out.println("Creating a manager object.");
+                return new Manager(lastName, middleName, firstName, address, contactNumber, emailAddress);
+            }
+            default -> {
+                return null;
+            }
+        }
+    }
+
+    private static User handleSignIn() {
+        System.out.println("\n--- Sign In ---");
+        System.out.print("Enter your First Name: ");
+        String searchFirstName = Utils.scanner.nextLine().trim();
+        System.out.print("Enter your Last Name: ");
+        String searchLastName = Utils.scanner.nextLine().trim();
+
+        File file = new File("CLIENT.txt");
+        if (!file.exists()) {
+            System.out.println("[!] No users registered yet. Please register first.\n");
+            return handleAuthentication(); // Loop back
+        }
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String fName = extractValue(line, "firstName");
+                String lName = extractValue(line, "lastName");
+
+                // Check if names match (ignoring case)
+                if (fName.equalsIgnoreCase(searchFirstName) && lName.equalsIgnoreCase(searchLastName)) {
+
+                    // Extract the rest of their data
+                    String userId = extractValue(line, "userId");
+                    String mName = extractValue(line, "middleName");
+                    String address = extractValue(line, "address");
+                    String contact = extractValue(line, "contactNumber");
+                    String email = extractValue(line, "emailAddress");
+
+                    System.out.println("\nWelcome back, " + fName + "!");
+
+                    // Return the object using the NEW Sign-In constructors we are about to add
+                    switch (authRoleName) {
+                        case CLIENT_AUTH_ROLE_NAME -> {
+                            return new Client(userId, lName, mName, fName, address, contact, email);
+                        }
+                        case RECEPTIONIST_AUTH_ROLE_NAME -> {
+                            return new Receptionist(userId, lName, mName, fName, address, contact, email);
+                        }
+                        case MANAGER_AUTH_ROLE_NAME -> {
+                            return new Manager(userId, lName, mName, fName, address, contact, email);
+                        }
+                    }
+                }
+            }
+        } catch (IOException e) {
+            System.err.println("Error reading CLIENT.txt: " + e.getMessage());
+        }
+
+        System.out.println("\n[!] User not found. Please check your spelling or register.");
+        return handleAuthentication(); // Loop back if failed
+    }
+
+    // --- UTILITY: Extract a specific value from a key=value line ---
+    private static String extractValue(String line, String targetKey) {
+        String[] pairs = line.split(",");
+        for (String pair : pairs) {
+            String[] keyValue = pair.split("=");
+            if (keyValue.length == 2 && keyValue[0].equals(targetKey)) {
+                return keyValue[1];
+            }
+        }
+        return "";
+    }
+}

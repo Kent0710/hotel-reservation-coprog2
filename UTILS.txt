@@ -1,0 +1,1 @@
+singleRoomFacilityCount=10,doubleFacilityCount=10,kingFacilityCount=10,suiteFacilityCount=10

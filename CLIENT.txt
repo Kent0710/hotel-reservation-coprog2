@@ -1,0 +1,8 @@
+userId=87d52802-4f54-4244-9e59-8f2618cd0a03,lastName=Bayani,middleName=Matibag,firstName=Christian Kent,address=Calingatan,contactNumber=123123123,emailAddress=bayani@kent.com
+userId=07d3411a-9e5b-4eee-903e-c8647c0ef6ae,lastName=Bayani,middleName=Secret,firstName=Christian,address=Here Samen,contactNumber=1234-123-1324,emailAddress=bayani@gmail.com
+userId=4271d397-f30a-4473-be41-0e673a4f32fc,lastName=Rizal,middleName=Secret,firstName=Cup,address=Dito Samen,contactNumber=1234-123-1234,emailAddress=ditosamen@gmail.com
+userId=048b88ee-bc56-4229-b041-a1cff8708fc9,lastName=wegwe,middleName=gweg,firstName=wegwe,address=gw,contactNumber=egwe,emailAddress=gewg
+userId=e60dc2e3-9e1c-48fa-8175-03ffdc08f3fa,lastName=fewfewf,middleName=ewf,firstName=ewfew,address=fewfwef,contactNumber=wefewfwe,emailAddress=fewfwe
+userId=e34e8218-38b0-4b13-8142-f17a1b0d4cf8,lastName=gfwefwe,middleName=fewf,firstName=wefewf,address=wefewf,contactNumber=wefwefwef,emailAddress=fewfewfwe
+userId=c7db5d02-39c2-4f4e-80d2-ceb4a44fa4b2,lastName=gnewjgnwe,middleName=gknewkgnewgwe,firstName=gnwekgnew,address=gnwgkengw,contactNumber=nwgwegew,emailAddress=gwegwegwe
+userId=5bb37d8c-dcce-4a2c-b1b2-34c497f1d15a,lastName=nfkjewngjwe,middleName=gnwekgnwekgnwe,firstName=gnwekgnwegw,address=egnwegmknwegkjwe,contactNumber=gnwegkmwnegwe,emailAddress=gnewkgnwejkgnw
