@@ -20,12 +20,12 @@ public class Client extends User {
 
         boolean registerFileStatus = registerSaveToTextFile();
         if (registerFileStatus) {
-            System.out.println("Registration saved");
+            System.out.println("+---------------------------------------------------------+");
+            System.out.println("|             STATUS: REGISTRATION SUCCESSFUL             |");
+            System.out.println("+---------------------------------------------------------+");
         } else {
             System.out.println("Registration not saved");
         }
-
-
     }
 
     // NEW CONSTRUCTOR FOR SIGN IN (Uses existing ID, DOES NOT save to file again)
@@ -43,12 +43,16 @@ public class Client extends User {
     }
 
     public void run() {
-        System.out.println("\nAvailable Actions: ");
-        System.out.println("See your personal information [0]");
-        System.out.println("Make a reservation [1]");
-        System.out.println("See my reservations [2]");
-        System.out.println("Exit [3]");
-        System.out.print("What do you want to do? (type the number): ");
+        System.out.println("\nWelcome, " + this.lastName + "! What do you want to do?");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.println("| ID  | ACTION               | DESCRIPTION                |");
+        System.out.println("+-----+----------------------+----------------------------+");
+        System.out.println("| 0   | Personal Info        | View your profile details  |");
+        System.out.println("| 1   | Make Reservation     | Book a new room stay       |");
+        System.out.println("| 2   | See Reservations     | View your booking history  |");
+        System.out.println("| 3   | Exit                 | Log out of the system      |");
+        System.out.println("+-----+----------------------+----------------------------+");
+        System.out.print("Please select an option (0-3): ");
         int choice = Utils.scanner.nextInt();
         Utils.scanner.nextLine();
 
@@ -68,29 +72,56 @@ public class Client extends User {
     }
 
     public void seePersonalInformation() {
-        System.out.println("\n--- My Profile ---");
-        System.out.printf("%-15s : %s%n", "User ID", this.userId);
-        System.out.printf("%-15s : %s%n", "First Name", this.firstName);
         String mName = (this.middleName != null && !this.middleName.isEmpty()) ? this.middleName : "N/A";
-        System.out.printf("%-15s : %s%n", "Middle Name", mName);
-        System.out.printf("%-15s : %s%n", "Last Name", this.lastName);
-        System.out.printf("%-15s : %s%n", "Address", this.address);
-        System.out.printf("%-15s : %s%n", "Contact Number", this.contactNumber);
-        System.out.printf("%-15s : %s%n", "Email Address", this.emailAddress);
-        System.out.println("------------------\n");
+
+        System.out.println("+---------------------------------------------------------+");
+        System.out.println("|                       MY PROFILE                        |");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.printf("| %-15s | %-37s |%n", "User ID", this.userId);
+        System.out.printf("| %-15s | %-37s |%n", "First Name", this.firstName);
+        System.out.printf("| %-15s | %-37s |%n", "Middle Name", mName);
+        System.out.printf("| %-15s | %-37s |%n", "Last Name", this.lastName);
+        System.out.printf("| %-15s | %-37s |%n", "Address", this.address);
+        System.out.printf("| %-15s | %-37s |%n", "Contact No.", this.contactNumber);
+        System.out.printf("| %-15s | %-37s |%n", "Email", this.emailAddress);
+        System.out.println("+-----------------+---------------------------------------+");
     }
 
     public void makeReservation() {
-        System.out.println("\n--- Make a Reservation ---");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.println("|                    MAKE RESERVATION                     |");
+        System.out.println("|          Maximum duration of the stay: 7 days           |");
+        System.out.println("+---------------------------------------------------------+");
 
         try {
             LocalDateTime startDateTime = askForDateTime("Starting");
             LocalDateTime endDateTime = askForDateTime("Ending");
 
             if (endDateTime.isBefore(startDateTime) || endDateTime.isEqual(startDateTime)) {
-                System.out.println("[!] Error: Ending time must be after starting time.");
+                System.out.println("+-----------------------------------------------------------+");
+                System.out.println("|        SOMETHING WENT WRONG ON YOUR RESERVATION           |");
+                System.out.println("| Ending time must be after starting time. Please try again |");
+                System.out.println("+-----------------------------------------------------------+");
                 return;
             }
+
+            long daysBetween = Duration.between(startDateTime, endDateTime).toDays();
+
+            if (daysBetween > 7) {
+                System.out.println("+---------------------------------------------------------+");
+                System.out.println("|        SOMETHING WENT WRONG ON YOUR RESERVATION         |");
+                System.out.println("+---------------------------------------------------------+");
+                System.out.println("|             Maximum stay duration is 7 days             |");
+                System.out.println("|    Please select a shorter date range and try again     |");
+                System.out.println("+---------------------------------------------------------+");
+                return;
+            }
+
+            System.out.println("+-----------------------------------------------------------+");
+            System.out.println("|                PROCESSING DATE RESERVATION                |");
+            System.out.println("+-----------------------------------------------------------+");
+            System.out.println("|            STATUS: DATE AVAILABILITY CONFIRMED            |");
+            System.out.println("+-----------------------------------------------------------+");
 
             // Get actual remaining rooms for this exact timeframe
             int[] availableRooms = getAvailableRoomsForTimeframe(startDateTime, endDateTime);
@@ -103,11 +134,6 @@ public class Client extends User {
 
             String startInput = startDateTime.format(formatter);
             String endInput = endDateTime.format(formatter);
-
-            // calc difference here
-            long durationDays = java.time.temporal.ChronoUnit.DAYS.between(startDateTime.toLocalDate(), endDateTime.toLocalDate());
-
-            System.out.print("sti: " + startInput);
 
             System.out.print("\nEnter number of guests: ");
             int numberOfGuests = Utils.scanner.nextInt();
@@ -127,11 +153,17 @@ public class Client extends User {
                 }
 
                 if (!hasSpace) {
-                    System.out.println("\n[!] Your reservation list is full (Max 5). Moving to checkout...");
+                    System.out.println("+-----------------------------------------------------------+");
+                    System.out.println("|                PROCESSING ROOM RESERVATION                |");
+                    System.out.println("+-----------------------------------------------------------+");
+                    System.out.println("|         STATUS: YOUR 5 ROOMS WAS SUCCESSFULLY BOOKED      |");
+                    System.out.println("+-----------------------------------------------------------+");
                     break;
                 }
 
-                System.out.println("\n+------+-----------------+-----------------+------------------+-------------+");
+                System.out.println("\n+---------------------------------------------------------------------------+");
+                System.out.println("|                            ROOM RESERVATION                               |");
+                System.out.println("+------+-----------------+-----------------+------------------+-------------+");
                 System.out.println("|  ID  |    Facility     |  Price per Unit |  Maximum # PAX   |   AVAIL     |");
                 System.out.println("+------+-----------------+-----------------+------------------+-------------+");
                 System.out.printf("|  [1] |  Single Room    |    PHP 1,500    |    2 PAX MAX     | %2d left     |%n", availableRooms[0]);
@@ -193,13 +225,22 @@ public class Client extends User {
             if (numberOfGuests > totalMaxCapacity) {
                 int extraPax = numberOfGuests - totalMaxCapacity;
                 extraCharges = extraPax * 500;
-                System.out.println("\nNotice: You exceeded room capacity by " + extraPax + " person(s). Added PHP " + extraCharges + " to total.");
+                System.out.println("+-----------------------------------------------------------+");
+                System.out.println("|                      EXTRA PAX NOTICE                     |");
+                System.out.println("+-----------------------------------------------------------+");
+                System.out.printf("| TOTAL ROOM MAX CAPACITY : %-31s |%n", totalMaxCapacity);
+                System.out.printf("| TOTAL NUMBER OF GUESTS  : %-31s |%n", numberOfGuests);
+                System.out.printf("| EXTRA PAX (500 each)    : %-31s |%n", extraPax);
+                System.out.printf("| ADDITIONAL COST         : %-31s |%n", "PHP " + extraCharges);
+                System.out.println("+-----------------------------------------------------------+");
             }
 
             double foodCharges = 0;
             StringBuilder foodDetails = new StringBuilder(); // Added to track food for the save function
 
-            System.out.println("\n=== Food Accommodations ===");
+            System.out.println("+-----------------------------------------------------------+");
+            System.out.println("|                     FOOD ACCOMMODATIONS                   |");
+            System.out.println("+-----------------------------------------------------------+");
 
             LocalDate currentDate = startDateTime.toLocalDate();
             LocalDate endDate = endDateTime.toLocalDate();
@@ -270,13 +311,23 @@ public class Client extends User {
             }
 
             double grandTotal = totalRoomPrice + extraCharges + foodCharges;
-            System.out.println("\nGrand Total: PHP " + grandTotal);
+            double pay30 = grandTotal * 0.30;
+            double pay50 = grandTotal * 0.50;
 
-            System.out.println("Payment Options:");
-            System.out.println("[1] Pay 30% (PHP " + (grandTotal * 0.30) + ")");
-            System.out.println("[2] Pay 50% (PHP " + (grandTotal * 0.50) + ")");
-            System.out.println("[3] Pay Full (PHP " + grandTotal + ")");
-            System.out.print("Select payment option: ");
+            String amt30 = String.format("PHP %.2f", pay30);
+            String amt50 = String.format("PHP %.2f", pay50);
+            String amtFull = String.format("PHP %.2f", grandTotal);
+
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.printf("| GRAND TOTAL: %-42s |%n", amtFull);
+            System.out.println("+-----+----------------------+----------------------------+");
+            System.out.println("| ID  | PAYMENT OPTION       | AMOUNT DUE                 |");
+            System.out.println("+-----+----------------------+----------------------------+");
+            System.out.printf("| 1   | %-20s | %-26s |%n", "30% Downpayment", amt30);
+            System.out.printf("| 2   | %-20s | %-26s |%n", "50% Downpayment", amt50);
+            System.out.printf("| 3   | %-20s | %-26s |%n", "Full Payment", amtFull);
+            System.out.println("+-----+----------------------+----------------------------+");
+            System.out.print("Select payment option (1-3): ");
 
             int payChoice = Utils.scanner.nextInt();
             Utils.scanner.nextLine();
@@ -311,7 +362,11 @@ public class Client extends User {
             );
 
             if (isSaved) {
-                System.out.println("Reservation successfully created! Your ID is: " + reservationId);
+                System.out.println("+-----------------------------------------------------------+");
+                System.out.println("|                      SAVING RESERVATION                   |");
+                System.out.println("+-----------------------------------------------------------+");
+                System.out.println("|            STATUS: RESERVATION SUCCESSFULLY MADE          |");
+                System.out.println("+-----------------------------------------------------------+");
             }
 
         } catch (DateTimeParseException e) {
@@ -431,7 +486,7 @@ public class Client extends User {
     }
 
     private LocalDateTime askForDateTime(String phase) {
-        System.out.println("\n--- Entering " + phase + " Date and Time ---");
+        System.out.println("Entering " + phase + " Date and Time");
 
         int year = 0;
         while (true) {

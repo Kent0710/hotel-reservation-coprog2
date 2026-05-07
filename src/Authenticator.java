@@ -19,6 +19,7 @@ public class Authenticator {
     public static String authRoleName;
 
     public static User handleAuthentication() {
+        System.out.println("\nAUTHENTICATION");
         System.out.println("Register or Sign in as (client, receptionist, or manager)");
         System.out.print("Please type your role: ");
 
@@ -33,10 +34,10 @@ public class Authenticator {
             return handleAuthentication();
         }
 
-        System.out.println("Register or Sign In?");
-        System.out.println("Register [0]");
-        System.out.println("Sign In [1]");
-        System.out.print("Enter the number: ");
+        System.out.println("\nRegister or Sign In?");
+        System.out.println("Register [Type 0]");
+        System.out.println("Sign In [Type 1]");
+        System.out.print("Enter 0 for registration and 1 for signing in: ");
 
         int authFlowChoice = Utils.scanner.nextInt();
         Utils.scanner.nextLine(); // Consume the leftover newline character
@@ -55,7 +56,10 @@ public class Authenticator {
     }
 
     private static User handleRegister() {
-        System.out.println("\n --- Register ---");
+        System.out.println("\n");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.println("|                        REGISTRATION                     |");
+        System.out.println("+---------------------------------------------------------+");
         System.out.print("Enter last name: ");
         String lastName = Utils.scanner.nextLine();
         System.out.print("Enter middle name (leave blank if not applicable): ");
@@ -69,19 +73,17 @@ public class Authenticator {
         System.out.print("Enter email address: ");
         String emailAddress = Utils.scanner.nextLine();
 
-        System.out.println("AUTHENTICATOR: Register field done.");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.println("|                 PROCESSING REGISTRATION                 |");
 
         switch (authRoleName) {
             case CLIENT_AUTH_ROLE_NAME -> {
-                System.out.println("Creating a client object.");
                 return new Client(lastName, middleName, firstName, address, contactNumber, emailAddress);
             }
             case RECEPTIONIST_AUTH_ROLE_NAME -> {
-                System.out.println("Creating a receptionist object");
                 return new Receptionist(lastName, middleName, firstName, address, contactNumber, emailAddress);
             }
             case MANAGER_AUTH_ROLE_NAME -> {
-                System.out.println("Creating a manager object.");
                 return new Manager(lastName, middleName, firstName, address, contactNumber, emailAddress);
             }
             default -> {
@@ -97,7 +99,19 @@ public class Authenticator {
         System.out.print("Enter your Last Name: ");
         String searchLastName = Utils.scanner.nextLine().trim();
 
-        File file = new File("CLIENT.txt");
+        File file;
+        switch (authRoleName) {
+            case CLIENT_AUTH_ROLE_NAME -> file = new File("CLIENT.txt");
+            case RECEPTIONIST_AUTH_ROLE_NAME -> file = new File("RECEPTIONIST.txt");
+            case MANAGER_AUTH_ROLE_NAME -> file = new File("MANAGER.txt");
+            case null, default -> {
+                System.out.print("Invalid file signing in check");
+
+                handleAuthentication();
+                return null;
+            }
+        }
+
         if (!file.exists()) {
             System.out.println("[!] No users registered yet. Please register first.\n");
             return handleAuthentication(); // Loop back

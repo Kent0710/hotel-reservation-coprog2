@@ -21,9 +21,45 @@ public class Receptionist extends User {
         super(
                 lastName, middleName, firstName, address, contactNumber, emailAddress, "receptionist"
         );
+
+        boolean registerFileStatus = registerSaveToTextFile();
+        if (registerFileStatus) {
+            System.out.println("+---------------------------------------------------------+");
+            System.out.println("|          STATUS: ACCOUNT SUCCESSFULLY CREATED           |");
+            System.out.println("+---------------------------------------------------------+");
+        } else {
+            System.out.println("+---------------------------------------------------------+");
+            System.out.println("| [!] ERROR: Registration not saved.                      |");
+            System.out.println("+---------------------------------------------------------+");
+        }
+
     }
 
-    // NEW CONSTRUCTOR FOR SIGN IN
+    public boolean registerSaveToTextFile() {
+        String receptionistRecord = String.format(
+                "userId=%s,lastName=%s,middleName=%s,firstName=%s,address=%s,contactNumber=%s,emailAddress=%s",
+                this.userId,
+                this.lastName,
+                this.middleName,
+                this.firstName,
+                this.address,
+                this.contactNumber,
+                this.emailAddress
+        );
+
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter("RECEPTIONIST.txt"))) {
+            writer.write(receptionistRecord);
+            writer.newLine();
+            return true;
+        } catch (IOException e) {
+            System.out.println("+---------------------------------------------------------+");
+            System.out.println("| [!] ERROR: Saving receptionist data failed              |");
+            System.out.printf("| %-55s |%n", e.getMessage());
+            System.out.println("+---------------------------------------------------------+");
+            return false;
+        }
+    }
+
     public Receptionist(
             String userId,
             String lastName,
@@ -37,11 +73,15 @@ public class Receptionist extends User {
     }
 
     public void run() {
-        System.out.println("Authenticated as Receptionist\n");
-        System.out.println("Available Actions: ");
-        System.out.println("View client(s) information [0]");
-        System.out.println("Check-In a client [1]");
-        System.out.println("Exit [2]");
+        System.out.println("\n+---------------------------------------------------------+");
+        System.out.printf("| Welcome, %-46s |%n", this.lastName + "!");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.println("| ID  | ACTION               | DESCRIPTION                |");
+        System.out.println("+-----+----------------------+----------------------------+");
+        System.out.println("| 0   | View Clients         | View client(s) information |");
+        System.out.println("| 1   | Check-In Client      | Check-In a client          |");
+        System.out.println("| 2   | Exit                 | Log out of the system      |");
+        System.out.println("+-----+----------------------+----------------------------+");
         System.out.print("What do you want to do? (type the number): ");
         int choice = Utils.scanner.nextInt();
         Utils.scanner.nextLine();
@@ -53,29 +93,36 @@ public class Receptionist extends User {
         } else if (choice == 2) {
             return;
         } else {
-            System.out.println("Invalid input on run receptionist available actions");
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] ERROR: Invalid input. Please select a valid option. |");
+            System.out.println("+---------------------------------------------------------+");
         }
 
         run();
     }
 
     public void handleViewClientInformation() {
-        System.out.println("\n--- View Client(s) Information ---");
-        System.out.println("See one client information with transactions [0]");
-        System.out.println("See all client information with transactions [1]");
-        System.out.println("See clients with remaining balance [2]");
-        System.out.println("See clients who paid in full [3]");
-        System.out.println("Exit [4]");
+        System.out.println("\n+---------------------------------------------------------+");
+        System.out.println("|               VIEW CLIENT(S) INFORMATION                |");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.println("| ID  | ACTION               | DESCRIPTION                |");
+        System.out.println("+-----+----------------------+----------------------------+");
+        System.out.println("| 0   | View Single Client   | View info & transactions   |");
+        System.out.println("| 1   | View All Clients     | List all & transactions    |");
+        System.out.println("| 2   | Clients w/ Balance   | View accounts with debt    |");
+        System.out.println("| 3   | Fully Paid Clients   | View settled accounts      |");
+        System.out.println("| 4   | Exit                 | Return to previous menu    |");
+        System.out.println("+-----+----------------------+----------------------------+");
         System.out.print("What do you want to do? (type the number): ");
         int choice = Utils.scanner.nextInt();
-        Utils.scanner.nextLine(); // Consume the leftover enter key!
+        Utils.scanner.nextLine();
 
         List<String> reservations = new ArrayList<>();
 
         if (choice == 0) {
             System.out.print("Enter the Client ID: ");
             String searchId = Utils.scanner.nextLine().trim();
-            seeClientInformation(searchId); // Print profile info first
+            seeClientInformation(searchId);
             reservations = fetchReservations("userId", searchId);
         } else if (choice == 1) {
             reservations = fetchReservations("ALL", "");
@@ -84,72 +131,70 @@ public class Receptionist extends User {
         } else if (choice == 3) {
             reservations = fetchReservations("status", "Paid-in-Full");
         } else if (choice == 4) {
-            return; // Goes back to the main receptionist menu
+            return;
         } else {
-            System.out.println("Invalid choice. Please try again.");
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] ERROR: Invalid choice. Returning to menu...         |");
+            System.out.println("+---------------------------------------------------------+");
             return;
         }
 
-        // Pass the fetched reservations into our new Display & Sort menu!
         handleSortAndDisplayMenu(reservations);
     }
 
-    // --- NEW: Interactive Sort Menu ---
     private void handleSortAndDisplayMenu(List<String> reservations) {
         if (reservations.isEmpty()) {
-            System.out.println("No reservations found matching this criteria.");
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("|             NO RESERVATIONS FOUND FOR CLIENT            |");
+            System.out.println("+---------------------------------------------------------+");
             return;
         }
 
-        // Print the unsorted initial list first
         printReservationList(reservations);
 
-        // Keep asking until they choose to go back
         while (true) {
-            System.out.println("\nWhat do you want to do?");
-            System.out.println("[1] Sort by reservation date (oldest to latest)");
-            System.out.println("[2] Sort by reservation date (latest to oldest)");
-            System.out.println("[3] Go back to viewing options");
-            System.out.print("Enter choice: ");
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| ID  | SORTING OPTION                                    |");
+            System.out.println("+-----+---------------------------------------------------+");
+            System.out.println("| 1   | Sort by date (Oldest to Latest)                   |");
+            System.out.println("| 2   | Sort by date (Latest to Oldest)                   |");
+            System.out.println("| 3   | Go back to viewing options                        |");
+            System.out.println("+-----+---------------------------------------------------+");
+            System.out.print("Enter choice (1-3): ");
 
             int sortChoice = Utils.scanner.nextInt();
             Utils.scanner.nextLine();
 
             if (sortChoice == 1) {
-                sortReservations(reservations, true); // true for ascending
+                sortReservations(reservations, true);
                 printReservationList(reservations);
             } else if (sortChoice == 2) {
-                sortReservations(reservations, false); // false for descending
+                sortReservations(reservations, false);
                 printReservationList(reservations);
             } else if (sortChoice == 3) {
-                break; // Exit the loop and go back
+                break;
             } else {
-                System.out.println("Invalid choice. Try again.");
+                System.out.println("\n+---------------------------------------------------------+");
+                System.out.println("| [!] ERROR: Invalid choice. Try again.                   |");
+                System.out.println("+---------------------------------------------------------+");
             }
         }
     }
 
-    // --- NEW: Sorting Logic using LocalDateTime ---
     private void sortReservations(List<String> reservations, boolean ascending) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-
         reservations.sort((res1, res2) -> {
             try {
                 LocalDateTime date1 = LocalDateTime.parse(extractValue(res1, "startDateTime"), formatter);
                 LocalDateTime date2 = LocalDateTime.parse(extractValue(res2, "startDateTime"), formatter);
-
-                if (ascending) {
-                    return date1.compareTo(date2); // Oldest to Latest
-                } else {
-                    return date2.compareTo(date1); // Latest to Oldest
-                }
+                if (ascending) return date1.compareTo(date2);
+                else return date2.compareTo(date1);
             } catch (Exception e) {
-                return 0; // If there's a parse error, leave them as is
+                return 0;
             }
         });
     }
 
-    // --- NEW: Universal Data Fetcher ---
     private List<String> fetchReservations(String keyToMatch, String valueToMatch) {
         List<String> matched = new ArrayList<>();
         File file = new File("RESERVE.txt");
@@ -163,40 +208,42 @@ public class Receptionist extends User {
                 }
             }
         } catch (IOException e) {
-            System.err.println("Error reading reservations: " + e.getMessage());
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] CRITICAL ERROR: FILE READING FAILED                 |");
+            System.out.printf("| %-55s |%n", "Reason: " + e.getMessage());
+            System.out.println("+---------------------------------------------------------+");
         }
         return matched;
     }
 
-    // --- NEW: Universal List Printer ---
     private void printReservationList(List<String> reservations) {
-        System.out.println("\n=== TRANSACTION RECORDS ===");
+        System.out.println("\n+---------------------------------------------------------+");
+        System.out.println("|                   TRANSACTION RECORDS                   |");
+        System.out.println("+-----------------+---------------------------------------+");
+
         int count = 0;
         for (String line : reservations) {
             count++;
             String userId = extractValue(line, "userId");
             String clientName = getClientFullName(userId);
 
-            System.out.println("\n--- Record #" + count + " ---");
-            System.out.println("Client Name     : " + clientName);
+            System.out.printf("| RECORD #%-7d | CLIENT: %-29s |%n", count, clientName);
+            System.out.println("+-----------------+---------------------------------------+");
             printFormattedReservation(line);
         }
-        System.out.println("===========================\n");
     }
 
-    // --- UTILITY: Extract a specific value from a key=value line ---
     private String extractValue(String line, String targetKey) {
         String[] pairs = line.split(",");
         for (String pair : pairs) {
             String[] keyValue = pair.split("=");
             if (keyValue.length == 2 && keyValue[0].equals(targetKey)) {
-                return keyValue[1];
+                return keyValue[1].trim();
             }
         }
         return "Unknown";
     }
 
-    // --- UTILITY: Look up a client's full name using their ID ---
     private String getClientFullName(String targetUserId) {
         try (BufferedReader reader = new BufferedReader(new FileReader("CLIENT.txt"))) {
             String line;
@@ -207,23 +254,19 @@ public class Receptionist extends User {
                     return first + " " + last;
                 }
             }
-        } catch (IOException e) {
-            // Ignore and return unknown if file errors out
-        }
+        } catch (IOException e) {}
         return "Unknown Client";
     }
 
-    // --- UTILITY: Format and print a reservation line cleanly ---
     private void printFormattedReservation(String line) {
         String[] dataPairs = line.split(",");
         for (String pair : dataPairs) {
             String[] keyValue = pair.split("=");
 
             if (keyValue.length == 2) {
-                String key = keyValue[0];
-                String value = keyValue[1];
+                String key = keyValue[0].trim();
+                String value = keyValue[1].trim();
 
-                // ONLY skip the userId now. We NEED the reservationId for check-ins!
                 if (key.equals("userId")) continue;
 
                 String displayKey = "";
@@ -232,11 +275,65 @@ public class Receptionist extends User {
                     case "startDateTime": displayKey = "Check-In Date"; break;
                     case "endDateTime": displayKey = "Check-Out Date"; break;
                     case "guests": displayKey = "Total Guests"; break;
+// --- NEW: Intercept and summarize the Facilities ---
                     case "facilities":
                         displayKey = "Facilities";
-                        value = value.replace("-", ", ");
-                        if (value.endsWith(", ")) value = value.substring(0, value.length() - 2);
+                        if (value.equals("None") || value.isEmpty()) {
+                            value = "None";
+                        } else {
+                            // Normalize the string (handles both dashes and commas)
+                            String normalizedValue = value.replace("-", ",");
+                            String[] facilitiesArray = normalizedValue.split(",");
+
+                            // Use a Map to count how many times each facility appears
+                            java.util.Map<String, Integer> facilityCounts = new java.util.LinkedHashMap<>();
+                            for (String facility : facilitiesArray) {
+                                String cleanFacility = facility.trim();
+                                if (!cleanFacility.isEmpty()) {
+                                    facilityCounts.put(cleanFacility, facilityCounts.getOrDefault(cleanFacility, 0) + 1);
+                                }
+                            }
+
+                            // Build the new clean string (e.g., "5x Single Room, 2x Pool")
+                            StringBuilder formattedFacilities = new StringBuilder();
+                            for (java.util.Map.Entry<String, Integer> entry : facilityCounts.entrySet()) {
+                                if (formattedFacilities.length() > 0) {
+                                    formattedFacilities.append(", ");
+                                }
+                                formattedFacilities.append(entry.getValue()).append("x ").append(entry.getKey());
+                            }
+
+                            value = formattedFacilities.toString();
+
+                            // SAFETY NET: If the list is still somehow longer than 37 chars,
+                            // add "..." so it doesn't push your right-side table border out!
+                            if (value.length() > 37) {
+                                value = value.substring(0, 34) + "...";
+                            }
+                        }
                         break;
+                    // ----------------------------------------------------
+
+                    // --- NEW: Intercept and summarize the foodDetails ---
+                    case "foodDetails":
+                        displayKey = "Meal Plan";
+                        if (value.equals("None") || value.isEmpty()) {
+                            value = "None";
+                        } else {
+                            int lunchCount = 0;
+                            int dinnerCount = 0;
+                            // Split the long string by the dash separator
+                            String[] meals = value.split("-");
+                            for (String meal : meals) {
+                                if (meal.contains("Lunch")) lunchCount++;
+                                if (meal.contains("Dinner")) dinnerCount++;
+                            }
+                            // Reformat the value to a clean summary
+                            value = lunchCount + "x Lunch, " + dinnerCount + "x Dinner";
+                        }
+                        break;
+                    // ----------------------------------------------------
+
                     case "grandTotal": displayKey = "Grand Total"; break;
                     case "amountPaid": displayKey = "Amount Paid"; break;
                     case "balance": displayKey = "Remaining Bal"; break;
@@ -244,30 +341,35 @@ public class Receptionist extends User {
                     case "checkedIn": displayKey = "Checked In"; break;
                     default: displayKey = key;
                 }
-                System.out.printf("%-15s : %s%n", displayKey, value);
+
+                // Still strictly prints exactly within the 59-character boundary!
+                System.out.printf("| %-15s | %-37s |%n", displayKey, value);
             }
         }
-        System.out.println("----------------------");
+        System.out.println("+-----------------+---------------------------------------+");
     }
 
-    // --- EXACT REQUIREMENT MATCH FOR CHECK-IN ---
     public void handleCheckInAClient() {
-        System.out.println("\n--- Check-In a Client ---");
+        System.out.println("\n+---------------------------------------------------------+");
+        System.out.println("|                    CHECK-IN A CLIENT                    |");
+        System.out.println("+---------------------------------------------------------+");
 
-        // We can use our new fetcher to display pending reservations
         List<String> allRes = fetchReservations("ALL", "");
-        printReservationList(allRes);
+        if (!allRes.isEmpty()) {
+            printReservationList(allRes);
+        }
 
-        System.out.print("Enter the Transaction Number or the Name of the client for verification: ");
+        System.out.print("Enter Transaction Number or Client Name for verification: ");
         String searchTerm = Utils.scanner.nextLine().trim().toLowerCase();
 
         File reserveFile = new File("RESERVE.txt");
         if (!reserveFile.exists()) {
-            System.out.println("No reservations exist in the system yet.");
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] NOTIFICATION: No reservations in system yet.        |");
+            System.out.println("+---------------------------------------------------------+");
             return;
         }
 
-        // STEP 1: Search CLIENT.txt to find user IDs matching the entered name
         List<String> matchingUserIds = new ArrayList<>();
         try (BufferedReader reader = new BufferedReader(new FileReader("CLIENT.txt"))) {
             String line;
@@ -275,16 +377,12 @@ public class Receptionist extends User {
                 String firstName = extractValue(line, "firstName").toLowerCase();
                 String lastName = extractValue(line, "lastName").toLowerCase();
 
-                // If the search term matches their first or last name
                 if (firstName.contains(searchTerm) || lastName.contains(searchTerm)) {
                     matchingUserIds.add(extractValue(line, "userId"));
                 }
             }
-        } catch (IOException e) {
-            // It's okay if CLIENT.txt doesn't exist yet or errors out
-        }
+        } catch (IOException e) {}
 
-        // STEP 2: Find all matching pending reservations in RESERVE.txt
         List<String> matchedReservations = new ArrayList<>();
         try (BufferedReader reader = new BufferedReader(new FileReader(reserveFile))) {
             String line;
@@ -292,45 +390,52 @@ public class Receptionist extends User {
                 String resId = extractValue(line, "reservationId").toLowerCase();
                 String userId = extractValue(line, "userId");
 
-                // Check if it matches the transaction ID exactly OR if the userId matches the name search
                 if (resId.equals(searchTerm) || matchingUserIds.contains(userId)) {
-                    // Only fetch reservations that haven't been checked in yet
                     if (line.contains("checkedIn=false")) {
                         matchedReservations.add(line);
                     }
                 }
             }
         } catch (IOException e) {
-            System.err.println("Error reading RESERVE.txt: " + e.getMessage());
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] CRITICAL ERROR: File read failure on RESERVE.txt    |");
+            System.out.println("+---------------------------------------------------------+");
             return;
         }
 
         if (matchedReservations.isEmpty()) {
-            System.out.println("[!] Verification Failed: No pending reservations found matching that Name or Transaction Number.");
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] VERIFICATION FAILED                                 |");
+            System.out.println("| No pending reservations found matching Name or ID.      |");
+            System.out.println("+---------------------------------------------------------+");
             return;
         }
 
         String targetReservationId = "";
 
-        // If there's only 1 match, proceed directly. If multiple (e.g. John booked 3 times), ask them to clarify.
         if (matchedReservations.size() == 1) {
             targetReservationId = extractValue(matchedReservations.get(0), "reservationId");
-            System.out.println("\nVerification Match Found:");
-            System.out.println("Client Name   : " + getClientFullName(extractValue(matchedReservations.get(0), "userId")));
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("|                 VERIFICATION MATCH FOUND                |");
+            System.out.println("+-----------------+---------------------------------------+");
+            String clientName = getClientFullName(extractValue(matchedReservations.get(0), "userId"));
+            System.out.printf("| CLIENT NAME     | %-37s |%n", clientName);
+            System.out.println("+-----------------+---------------------------------------+");
             printFormattedReservation(matchedReservations.get(0));
         } else {
-            System.out.println("\nFound multiple pending reservations for this verification:");
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("|             MULTIPLE PENDING RECORDS FOUND              |");
+            System.out.println("+-----------------+---------------------------------------+");
             for (int i = 0; i < matchedReservations.size(); i++) {
-                System.out.println("\nOption " + (i + 1) + ":");
                 String userId = extractValue(matchedReservations.get(i), "userId");
-                System.out.println("Client Name   : " + getClientFullName(userId));
+                System.out.printf("| OPTION #%-7d | CLIENT: %-29s |%n", (i + 1), getClientFullName(userId));
+                System.out.println("+-----------------+---------------------------------------+");
                 printFormattedReservation(matchedReservations.get(i));
             }
-            System.out.print("Enter the exact Transaction ID you want to check-in from the list above: ");
+            System.out.print("Enter the exact Transaction ID you want to check-in: ");
             targetReservationId = Utils.scanner.nextLine().trim();
         }
 
-        // STEP 3: Update the file and apply the specific tag requested in the PDF
         List<String> allReservations = new ArrayList<>();
         boolean isCheckedIn = false;
         String recordToMove = "";
@@ -340,7 +445,6 @@ public class Receptionist extends User {
             while ((line = reader.readLine()) != null) {
                 if (line.contains("reservationId=" + targetReservationId)) {
                     if (line.contains("checkedIn=false")) {
-                        // PDF EXACT REQUIREMENT: "must tag the reservation as Guest Checked-In"
                         line = line.replace("checkedIn=false", "checkedIn=Guest Checked-In");
                         recordToMove = line;
                         isCheckedIn = true;
@@ -348,84 +452,73 @@ public class Receptionist extends User {
                 }
                 allReservations.add(line);
             }
-        } catch (IOException e) {
-            System.err.println("Error reading RESERVE.txt: " + e.getMessage());
-            return;
-        }
+        } catch (IOException e) { return; }
 
         if (!isCheckedIn) {
-            System.out.println("[!] Check-in failed. Invalid ID or guest is already checked in.");
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] CHECK-IN FAILED: Invalid ID or already checked in.  |");
+            System.out.println("+---------------------------------------------------------+");
             return;
         }
 
-        // STEP 4: Overwrite RESERVE.txt
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(reserveFile, false))) {
             for (String resLine : allReservations) {
                 writer.write(resLine);
                 writer.newLine();
             }
-        } catch (IOException e) {
-            System.err.println("Error updating RESERVE.txt: " + e.getMessage());
-            return;
-        }
+        } catch (IOException e) { return; }
 
-        // STEP 5: Append to CHECKED-IN.txt
         try (BufferedWriter writer = new BufferedWriter(new FileWriter("CHECKED-IN.txt", true))) {
             writer.write(recordToMove);
             writer.newLine();
-            System.out.println("\n✅ Verification successful!");
-            System.out.println("Reservation has been explicitly tagged as 'Guest Checked-In' and added to the CHECKED-IN.txt file.");
-        } catch (IOException e) {
-            System.err.println("Error writing to CHECKED-IN.txt: " + e.getMessage());
-        }
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("|             STATUS: VERIFICATION SUCCESSFUL             |");
+            System.out.println("+---------------------------------------------------------+");
+            System.out.println("| Reservation officially tagged as 'Guest Checked-In'.    |");
+            System.out.println("| Added securely to the CHECKED-IN.txt ledger.            |");
+            System.out.println("+---------------------------------------------------------+");
+        } catch (IOException e) {}
     }
 
     public void seeClientInformation(String clientId) {
-        System.out.println("\nGetting your information...");
+        System.out.println("\nGetting information...");
         boolean isFound = false;
 
-        // Use try-with-resources to automatically close the reader when done
         try (BufferedReader reader = new BufferedReader(new FileReader("CLIENT.txt"))) {
             String line;
-
-            // Read the file line by line until the end
             while ((line = reader.readLine()) != null) {
-
-                // Simulate a Primary Key search: Check if this line belongs to our user
                 if (line.contains("userId=" + clientId)) {
                     isFound = true;
-                    System.out.println("\n--- Client Profile ---");
+                    System.out.println("\n+---------------------------------------------------------+");
+                    System.out.println("|                     CLIENT PROFILE                      |");
+                    System.out.println("+-----------------+---------------------------------------+");
 
-                    // 1. Split the entire line by commas to get an array of "key=value" strings
                     String[] dataPairs = line.split(",");
-
-                    // 2. Loop through each pair to format the output
                     for (String pair : dataPairs) {
-                        // Split the pair by the equals sign
                         String[] keyValue = pair.split("=");
-
-                        // Ensure it split correctly into a key (index 0) and value (index 1)
                         if (keyValue.length == 2) {
-                            String key = keyValue[0];
-                            String value = keyValue[1];
-
-                            // Print the extracted data
-                            System.out.printf("%-15s : %s%n", key, value);
+                            String key = keyValue[0].trim();
+                            String value = keyValue[1].trim();
+                            System.out.printf("| %-15s | %-37s |%n", key, value);
                         }
                     }
-                    System.out.println("----------------------\n");
-
-                    // We found the user, so we can break out of the while loop early to save time
+                    System.out.println("+-----------------+---------------------------------------+");
                     break;
                 }
             }
 
             if (!isFound) {
-                System.out.println("Error: Could not find user records in the database.");
+                System.out.println("\n+---------------------------------------------------------+");
+                System.out.println("| [!] ERROR: RECORD NOT FOUND                             |");
+                System.out.println("| Could not find user records in the database.            |");
+                System.out.println("+---------------------------------------------------------+");
             }
 
         } catch (IOException e) {
-            System.err.println("Error reading the client file: " + e.getMessage());
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] CRITICAL ERROR: FILE READING FAILED                 |");
+            System.out.printf("| %-55s |%n", "Reason: " + e.getMessage());
+            System.out.println("+---------------------------------------------------------+");
         }
     }
 }

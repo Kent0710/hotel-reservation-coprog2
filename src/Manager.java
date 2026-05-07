@@ -7,7 +7,6 @@ import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
 
-
 public class Manager extends User {
     public Manager(
             String lastName,
@@ -20,9 +19,45 @@ public class Manager extends User {
         super(
                 lastName, middleName, firstName, address, contactNumber, emailAddress, "manager"
         );
+
+        boolean registerFileStatus = registerSaveToTextFile();
+        if (registerFileStatus) {
+            System.out.println("+---------------------------------------------------------+");
+            System.out.println("|          STATUS: ACCOUNT SUCCESSFULLY CREATED           |");
+            System.out.println("+---------------------------------------------------------+");
+        } else {
+            System.out.println("+---------------------------------------------------------+");
+            System.out.println("| [!] ERROR: Registration not saved.                      |");
+            System.out.println("+---------------------------------------------------------+");
+        }
     }
 
-    // NEW CONSTRUCTOR FOR SIGN IN
+    public boolean registerSaveToTextFile() {
+        String managerRecord = String.format(
+                "userId=%s,lastName=%s,middleName=%s,firstName=%s,address=%s,contactNumber=%s,emailAddress=%s",
+                this.userId,
+                this.lastName,
+                this.middleName,
+                this.firstName,
+                this.address,
+                this.contactNumber,
+                this.emailAddress
+        );
+
+        // Fixed a small typo here (was MANAGAER.txt)
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter("MANAGER.txt"))) {
+            writer.write(managerRecord);
+            writer.newLine();
+            return true;
+        } catch (IOException e) {
+            System.out.println("+---------------------------------------------------------+");
+            System.out.println("| [!] ERROR: Saving manager data failed                   |");
+            System.out.printf("| %-55s |%n", e.getMessage());
+            System.out.println("+---------------------------------------------------------+");
+            return false;
+        }
+    }
+
     public Manager(
             String userId,
             String lastName,
@@ -36,19 +71,21 @@ public class Manager extends User {
     }
 
     public void run() {
-        System.out.println("\n--- Authenticated as Manager ---");
-        System.out.println("Available Actions: ");
-        System.out.println("View All Pending & Active Reservations [0]");
-        System.out.println("View Checked-In Guests Ledger [1]");
-        System.out.println("View Cancelled Reservations Ledger [2]");
-        System.out.println("Process a Cancellation Request [3]");
-        System.out.println("Exit [4]");
+        System.out.println("\n+---------------------------------------------------------+");
+        System.out.printf("| Welcome, %-46s |%n", this.lastName + "!");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.println("| ID  | ACTION               | DESCRIPTION                |");
+        System.out.println("+-----+----------------------+----------------------------+");
+        System.out.println("| 0   | Pending/Active Res.  | View all active & pending  |");
+        System.out.println("| 1   | Checked-In Ledger    | View checked-in guests     |");
+        System.out.println("| 2   | Cancelled Ledger     | View cancelled bookings    |");
+        System.out.println("| 3   | Process Cancellation | Process cancel requests    |");
+        System.out.println("| 4   | Exit                 | Log out of the system      |");
+        System.out.println("+-----+----------------------+----------------------------+");
         System.out.print("What do you want to do? (type the number): ");
 
-
-
         int choice = Utils.scanner.nextInt();
-        Utils.scanner.nextLine(); // Consume the leftover enter key
+        Utils.scanner.nextLine();
 
         if (choice == 0) {
             viewLedgerFile("RESERVE.txt", "Pending & Active Reservations");
@@ -59,23 +96,28 @@ public class Manager extends User {
         } else if (choice == 3) {
             handleCancellation();
         } else if (choice == 4) {
-            return; // Exit back to main
+            return;
         } else {
-            System.out.println("Invalid input. Please try again.");
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] ERROR: Invalid input. Please select a valid option. |");
+            System.out.println("+---------------------------------------------------------+");
         }
 
-        run(); // Recursive call to keep the menu active until they choose Exit [4]
+        run();
     }
 
-    // --- CANCELLATION LOGIC ---
     private void handleCancellation() {
-        System.out.println("\n--- Process a Cancellation Request ---");
-        System.out.print("Enter the exact Transaction Number (Reservation ID) to cancel: ");
+        System.out.println("\n+---------------------------------------------------------+");
+        System.out.println("|             PROCESS A CANCELLATION REQUEST              |");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.print("Enter the exact Transaction Number to cancel: ");
         String targetReservationId = Utils.scanner.nextLine().trim();
 
         File reserveFile = new File("RESERVE.txt");
         if (!reserveFile.exists()) {
-            System.out.println("No reservations exist in the system yet.");
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] NOTIFICATION: No reservations in system yet.        |");
+            System.out.println("+---------------------------------------------------------+");
             return;
         }
 
@@ -83,70 +125,73 @@ public class Manager extends User {
         boolean isFound = false;
         String recordToMove = "";
 
-        // 1. Read through RESERVE.txt to find the target
         try (BufferedReader reader = new BufferedReader(new FileReader(reserveFile))) {
             String line;
             while ((line = reader.readLine()) != null) {
-                // If this is the reservation to cancel
                 if (line.contains("reservationId=" + targetReservationId)) {
                     isFound = true;
 
-                    // Optional safety check: Warn if they are trying to cancel someone who is currently checked in
                     if (line.contains("checkedIn=Guest Checked-In")) {
-                        System.out.println("[!] Warning: This guest is already checked in. Proceeding will forcibly cancel their active stay.");
+                        System.out.println("\n+---------------------------------------------------------+");
+                        System.out.println("| [!] WARNING: GUEST IS ALREADY CHECKED IN                |");
+                        System.out.println("| Proceeding forcibly cancels their active stay.          |");
+                        System.out.println("+---------------------------------------------------------+");
                     }
 
-                    // Tag it as cancelled and save it to memory so we can move it
                     line = line.replace("status=With-Balance", "status=CANCELLED")
                             .replace("status=Paid-in-Full", "status=CANCELLED");
                     recordToMove = line;
 
-                    // NOTE: We DO NOT add this line to 'remainingReservations', 
-                    // effectively deleting it from the main RESERVE.txt file.
                 } else {
-                    // Keep all other reservations safe
                     remainingReservations.add(line);
                 }
             }
         } catch (IOException e) {
-            System.err.println("Error reading RESERVE.txt: " + e.getMessage());
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] CRITICAL ERROR: File read failure on RESERVE.txt    |");
+            System.out.println("+---------------------------------------------------------+");
             return;
         }
 
         if (!isFound) {
-            System.out.println("[!] Error: Could not find a reservation matching that ID.");
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] ERROR: RECORD NOT FOUND                             |");
+            System.out.println("| Could not find a reservation matching that ID.          |");
+            System.out.println("+---------------------------------------------------------+");
             return;
         }
 
-        // 2. Overwrite RESERVE.txt with the remaining, un-cancelled reservations
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(reserveFile, false))) {
             for (String resLine : remainingReservations) {
                 writer.write(resLine);
                 writer.newLine();
             }
-        } catch (IOException e) {
-            System.err.println("Error updating RESERVE.txt: " + e.getMessage());
-            return;
-        }
+        } catch (IOException e) { return; }
 
-        // 3. Append the cancelled record to CANCELLED.txt
         try (BufferedWriter writer = new BufferedWriter(new FileWriter("CANCELLED.txt", true))) {
             writer.write(recordToMove);
             writer.newLine();
-            System.out.println("\n✅ Cancellation successful!");
-            System.out.println("The reservation has been removed from the active system and logged in CANCELLED.txt.");
-            System.out.println("Rooms attached to this reservation are now available for other clients.");
-        } catch (IOException e) {
-            System.err.println("Error writing to CANCELLED.txt: " + e.getMessage());
-        }
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("|             STATUS: CANCELLATION SUCCESSFUL             |");
+            System.out.println("+---------------------------------------------------------+");
+            System.out.println("| Removed from active system & logged in CANCELLED.txt    |");
+            System.out.println("| Rooms attached to this reservation are now freed up.    |");
+            System.out.println("+---------------------------------------------------------+");
+        } catch (IOException e) {}
     }
 
-    // --- REUSABLE METHOD TO VIEW ANY LEDGER FILE ---
     private void viewLedgerFile(String fileName, String title) {
-        System.out.println("\n=== " + title.toUpperCase() + " ===");
+        System.out.println("\n+---------------------------------------------------------+");
+        // Centers the title dynamically based on length
+        int padding = (55 - title.length()) / 2;
+        String paddedTitle = " ".repeat(Math.max(0, padding)) + title.toUpperCase();
+        System.out.printf("| %-55s |%n", paddedTitle);
+        System.out.println("+-----------------+---------------------------------------+");
+
         File file = new File(fileName);
         if (!file.exists()) {
-            System.out.println("No records found in " + fileName + ".");
+            System.out.println("|                 NO RECORDS FOUND YET                    |");
+            System.out.println("+-----------------+---------------------------------------+");
             return;
         }
 
@@ -158,32 +203,31 @@ public class Manager extends User {
                 String userId = extractValue(line, "userId");
                 String clientName = getClientFullName(userId);
 
-                System.out.println("\n--- Record #" + count + " ---");
-                System.out.println("Client Name     : " + clientName);
+                System.out.printf("| RECORD #%-7d | CLIENT: %-29s |%n", count, clientName);
+                System.out.println("+-----------------+---------------------------------------+");
                 printFormattedReservation(line);
             }
             if (count == 0) {
-                System.out.println("File is empty.");
+                System.out.println("|                     FILE IS EMPTY                       |");
+                System.out.println("+-----------------+---------------------------------------+");
             }
         } catch (IOException e) {
-            System.err.println("Error reading " + fileName + ": " + e.getMessage());
+            System.out.println("| [!] ERROR READING LEDGER FILE                           |");
+            System.out.println("+-----------------+---------------------------------------+");
         }
-        System.out.println("=========================================\n");
     }
 
-    // --- UTILITY: Extract a specific value from a key=value line ---
     private String extractValue(String line, String targetKey) {
         String[] pairs = line.split(",");
         for (String pair : pairs) {
             String[] keyValue = pair.split("=");
             if (keyValue.length == 2 && keyValue[0].equals(targetKey)) {
-                return keyValue[1];
+                return keyValue[1].trim();
             }
         }
         return "Unknown";
     }
 
-    // --- UTILITY: Look up a client's full name using their ID ---
     private String getClientFullName(String targetUserId) {
         try (BufferedReader reader = new BufferedReader(new FileReader("CLIENT.txt"))) {
             String line;
@@ -194,23 +238,19 @@ public class Manager extends User {
                     return first + " " + last;
                 }
             }
-        } catch (IOException e) {
-            // Ignore if file errors out
-        }
+        } catch (IOException e) {}
         return "Unknown Client";
     }
 
-    // --- UTILITY: Format and print a reservation line cleanly ---
     private void printFormattedReservation(String line) {
         String[] dataPairs = line.split(",");
         for (String pair : dataPairs) {
             String[] keyValue = pair.split("=");
 
             if (keyValue.length == 2) {
-                String key = keyValue[0];
-                String value = keyValue[1];
+                String key = keyValue[0].trim();
+                String value = keyValue[1].trim();
 
-                // Skip raw IDs to keep the report clean
                 if (key.equals("userId")) continue;
 
                 String displayKey = "";
@@ -221,8 +261,41 @@ public class Manager extends User {
                     case "guests": displayKey = "Total Guests"; break;
                     case "facilities":
                         displayKey = "Facilities";
-                        value = value.replace("-", ", ");
-                        if (value.endsWith(", ")) value = value.substring(0, value.length() - 2);
+                        if (value.equals("None") || value.isEmpty()) {
+                            value = "None";
+                        } else {
+                            String normalizedValue = value.replace("-", ",");
+                            String[] facilitiesArray = normalizedValue.split(",");
+                            java.util.Map<String, Integer> facilityCounts = new java.util.LinkedHashMap<>();
+                            for (String facility : facilitiesArray) {
+                                String cleanFacility = facility.trim();
+                                if (!cleanFacility.isEmpty()) {
+                                    facilityCounts.put(cleanFacility, facilityCounts.getOrDefault(cleanFacility, 0) + 1);
+                                }
+                            }
+                            StringBuilder formattedFacilities = new StringBuilder();
+                            for (java.util.Map.Entry<String, Integer> entry : facilityCounts.entrySet()) {
+                                if (formattedFacilities.length() > 0) formattedFacilities.append(", ");
+                                formattedFacilities.append(entry.getValue()).append("x ").append(entry.getKey());
+                            }
+                            value = formattedFacilities.toString();
+                            if (value.length() > 37) value = value.substring(0, 34) + "...";
+                        }
+                        break;
+                    case "foodDetails":
+                        displayKey = "Meal Plan";
+                        if (value.equals("None") || value.isEmpty()) {
+                            value = "None";
+                        } else {
+                            int lunchCount = 0;
+                            int dinnerCount = 0;
+                            String[] meals = value.split("-");
+                            for (String meal : meals) {
+                                if (meal.contains("Lunch")) lunchCount++;
+                                if (meal.contains("Dinner")) dinnerCount++;
+                            }
+                            value = lunchCount + "x Lunch, " + dinnerCount + "x Dinner";
+                        }
                         break;
                     case "grandTotal": displayKey = "Grand Total"; break;
                     case "amountPaid": displayKey = "Amount Paid"; break;
@@ -231,9 +304,9 @@ public class Manager extends User {
                     case "checkedIn": displayKey = "Checked In"; break;
                     default: displayKey = key;
                 }
-                System.out.printf("%-15s : %s%n", displayKey, value);
+                System.out.printf("| %-15s | %-37s |%n", displayKey, value);
             }
         }
-        System.out.println("-------------------------");
+        System.out.println("+-----------------+---------------------------------------+");
     }
 }

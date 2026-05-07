@@ -13,7 +13,9 @@ public class App {
 
     public static void init() {
         Utils.scanner = new Scanner(System.in);
-        System.out.println("Initializing system files...");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.println("| Welcome to Uno Hotel! We are glad to have you on board! |");
+        System.out.println("+---------------------------------------------------------+");
 
         // Load or create UTILS.txt capacities
         loadRoomCapacities();
@@ -64,10 +66,19 @@ public class App {
     }
 
     public static void doRunAgain() {
+        System.out.println("+---------------------------------------------------------+");
+        System.out.println("|                        LOGGING OUT...                   |");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.println("|                  STATUS: LOGOUT SUCCESSFUL              |");
+        System.out.println("+---------------------------------------------------------+");
+
         System.out.println("\nDo you want to run the program again?");
-        System.out.println("Yes [0]");
-        System.out.println("No [1]");
-        System.out.print("What do you want to do? (type the number): ");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.println("| ID  | CHOICE               | ACTION                     |");
+        System.out.println("| 0   | Yes                  | Sign in or Register again  |");
+        System.out.println("| 1   | No                   | Stop the application       |");
+        System.out.println("+---------------------------------------------------------+");
+        System.out.print("What do you want to do? (type the ID): ");
         int choice = Utils.scanner.nextInt();
         Utils.scanner.nextLine();
 
