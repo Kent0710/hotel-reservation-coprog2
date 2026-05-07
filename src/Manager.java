@@ -1,9 +1,9 @@
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileReader;
-import java.io.IOException;
-import java.io.BufferedWriter;
 import java.io.FileWriter;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -107,6 +107,7 @@ public class Manager extends User {
     }
 
     private void handleCancellation() {
+    do {
         System.out.println("\n+---------------------------------------------------------+");
         System.out.println("|             PROCESS A CANCELLATION REQUEST              |");
         System.out.println("+---------------------------------------------------------+");
@@ -158,27 +159,30 @@ public class Manager extends User {
             System.out.println("| [!] ERROR: RECORD NOT FOUND                             |");
             System.out.println("| Could not find a reservation matching that ID.          |");
             System.out.println("+---------------------------------------------------------+");
-            return;
+        } else {
+            try (BufferedWriter writer = new BufferedWriter(new FileWriter(reserveFile, false))) {
+                for (String resLine : remainingReservations) {
+                    writer.write(resLine);
+                    writer.newLine();
+                }
+            } catch (IOException e) { return; }
+
+            try (BufferedWriter writer = new BufferedWriter(new FileWriter("CANCELLED.txt", true))) {
+                writer.write(recordToMove);
+                writer.newLine();
+                System.out.println("\n+---------------------------------------------------------+");
+                System.out.println("|             STATUS: CANCELLATION SUCCESSFUL             |");
+                System.out.println("+---------------------------------------------------------+");
+                System.out.println("| Removed from active system & logged in CANCELLED.txt    |");
+                System.out.println("| Rooms attached to this reservation are now freed up.    |");
+                System.out.println("+---------------------------------------------------------+");
+            } catch (IOException e) {}
         }
 
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(reserveFile, false))) {
-            for (String resLine : remainingReservations) {
-                writer.write(resLine);
-                writer.newLine();
-            }
-        } catch (IOException e) { return; }
+        System.out.print("\nCancel another reservation? (yes/no): ");
 
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter("CANCELLED.txt", true))) {
-            writer.write(recordToMove);
-            writer.newLine();
-            System.out.println("\n+---------------------------------------------------------+");
-            System.out.println("|             STATUS: CANCELLATION SUCCESSFUL             |");
-            System.out.println("+---------------------------------------------------------+");
-            System.out.println("| Removed from active system & logged in CANCELLED.txt    |");
-            System.out.println("| Rooms attached to this reservation are now freed up.    |");
-            System.out.println("+---------------------------------------------------------+");
-        } catch (IOException e) {}
-    }
+    } while (Utils.scanner.nextLine().trim().equalsIgnoreCase("yes"));
+}
 
     private void viewLedgerFile(String fileName, String title) {
         System.out.println("\n+---------------------------------------------------------+");

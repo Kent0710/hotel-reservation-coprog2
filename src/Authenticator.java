@@ -34,18 +34,32 @@ public class Authenticator {
             return handleAuthentication();
         }
 
-        System.out.println("\nRegister or Sign In?");
-        System.out.println("Register [Type 0]");
-        System.out.println("Sign In [Type 1]");
-        System.out.print("Enter 0 for registration and 1 for signing in: ");
+        int choice;
 
-        int authFlowChoice = Utils.scanner.nextInt();
-        Utils.scanner.nextLine(); // Consume the leftover newline character
+        while (true) {
+            System.out.println("\nRegister or Sign In?");
+            System.out.println("Register [Type 0]");
+            System.out.println("Sign In [Type 1]");
+            System.out.print("Enter 0 for registration and 1 for signing in: ");
+
+            try {
+                choice = Integer.parseInt(Utils.scanner.nextLine().trim());
+
+                if (choice == 0 || choice == 1) {
+                    break;
+                } else {
+                    System.out.println("[!] Invalid input. Please enter only 0 or 1.");
+                }
+
+            } catch (NumberFormatException e) {
+                System.out.println("[!] Please enter a valid number.");
+            }
+        }
 
         User user = null;
-        if (authFlowChoice == REGISTER_FLOW) {
+        if (choice == REGISTER_FLOW) {
             user = handleRegister();
-        } else if (authFlowChoice == SIGN_IN_FLOW) {
+        } else if (choice == SIGN_IN_FLOW) {
             user = handleSignIn(); // Now activated!
         } else {
             System.out.println("Choice not recognized. Try again.\n");

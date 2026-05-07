@@ -549,12 +549,19 @@ public class Client extends User {
         }
 
         int minute = 0;
+
         while (true) {
-            System.out.print("Enter Minute (0-59): ");
+            System.out.print("Enter Minute (0 or 30): ");
+
             try {
                 minute = Integer.parseInt(Utils.scanner.nextLine().trim());
-                if (minute >= 0 && minute <= 59) break;
-                System.out.println("[!] Minutes must be between 0 and 59.");
+
+                if (minute == 0 || minute == 30) {
+                    break;
+                }
+
+                System.out.println("[!] Minute must only be 0 or 30.");
+
             } catch (NumberFormatException e) {
                 System.out.println("[!] Please enter a valid number.");
             }
