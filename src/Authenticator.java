@@ -34,18 +34,32 @@ public class Authenticator {
             return handleAuthentication();
         }
 
-        System.out.println("\nRegister or Sign In?");
-        System.out.println("Register [Type 0]");
-        System.out.println("Sign In [Type 1]");
-        System.out.print("Enter 0 for registration and 1 for signing in: ");
+        int choice;
 
-        int authFlowChoice = Utils.scanner.nextInt();
-        Utils.scanner.nextLine(); // Consume the leftover newline character
+        while (true) {
+            System.out.println("\nRegister or Sign In?");
+            System.out.println("Register [Type 0]");
+            System.out.println("Sign In [Type 1]");
+            System.out.print("Enter 0 for registration and 1 for signing in: ");
+
+            try {
+                choice = Integer.parseInt(Utils.scanner.nextLine().trim());
+
+                if (choice == 0 || choice == 1) {
+                    break;
+                } else {
+                    System.out.println("[!] Invalid input. Please enter only 0 or 1.");
+                }
+
+            } catch (NumberFormatException e) {
+                System.out.println("[!] Please enter a valid number.");
+            }
+        }
 
         User user = null;
-        if (authFlowChoice == REGISTER_FLOW) {
+        if (choice == REGISTER_FLOW) {
             user = handleRegister();
-        } else if (authFlowChoice == SIGN_IN_FLOW) {
+        } else if (choice == SIGN_IN_FLOW) {
             user = handleSignIn(); // Now activated!
         } else {
             System.out.println("Choice not recognized. Try again.\n");
@@ -60,18 +74,52 @@ public class Authenticator {
         System.out.println("+---------------------------------------------------------+");
         System.out.println("|                        REGISTRATION                     |");
         System.out.println("+---------------------------------------------------------+");
-        System.out.print("Enter last name: ");
-        String lastName = Utils.scanner.nextLine();
-        System.out.print("Enter middle name (leave blank if not applicable): ");
-        String middleName = Utils.scanner.nextLine();
-        System.out.print("Enter first name: ");
-        String firstName = Utils.scanner.nextLine();
-        System.out.print("Enter address: ");
-        String address = Utils.scanner.nextLine();
-        System.out.print("Enter contact number: ");
-        String contactNumber = Utils.scanner.nextLine();
-        System.out.print("Enter email address: ");
-        String emailAddress = Utils.scanner.nextLine();
+        String lastName = Utils.getValidInput(
+                "Enter last name: ",
+                "^[A-Za-zñÑ\\s\\-']+$",
+                "Invalid input. Please use only letters.",
+                false
+        );
+
+        // 2. Middle Name (Same as above, but allowEmpty is set to TRUE)
+        String middleName = Utils.getValidInput(
+                "Enter middle name (leave blank if not applicable): ",
+                "^[A-Za-zñÑ\\s\\-']+$",
+                "Invalid input. Please use only letters.",
+                true
+        );
+
+        // 3. First Name
+        String firstName = Utils.getValidInput(
+                "Enter first name: ",
+                "^[A-Za-zñÑ\\s\\-']+$",
+                "Invalid input. Please use only letters.",
+                false
+        );
+
+        // 4. Address (Any character allowed, just can't be empty)
+        String address = Utils.getValidInput(
+                "Enter address: ",
+                "^.+$",
+                "Address cannot be empty.",
+                false
+        );
+
+        // 5. Contact Number (Allows optional + at the start, followed by 7 to 15 digits)
+        String contactNumber = Utils.getValidInput(
+                "Enter contact number: ",
+                "^\\+?[0-9]{7,15}$",
+                "Invalid format. Please enter a valid phone number (e.g., 09123456789 or +639123456789).",
+                false
+        );
+
+        // 6. Email Address (Standard email format: name@domain.com)
+        String emailAddress = Utils.getValidInput(
+                "Enter email address: ",
+                "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                "Invalid email format. Please enter a valid email (e.g., user@example.com).",
+                false
+        );
 
         System.out.println("+---------------------------------------------------------+");
         System.out.println("|                 PROCESSING REGISTRATION                 |");

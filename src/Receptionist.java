@@ -102,17 +102,18 @@ public class Receptionist extends User {
     }
 
     public void handleViewClientInformation() {
-        System.out.println("\n+---------------------------------------------------------+");
-        System.out.println("|               VIEW CLIENT(S) INFORMATION                |");
-        System.out.println("+---------------------------------------------------------+");
-        System.out.println("| ID  | ACTION               | DESCRIPTION                |");
-        System.out.println("+-----+----------------------+----------------------------+");
-        System.out.println("| 0   | View Single Client   | View info & transactions   |");
-        System.out.println("| 1   | View All Clients     | List all & transactions    |");
-        System.out.println("| 2   | Clients w/ Balance   | View accounts with debt    |");
-        System.out.println("| 3   | Fully Paid Clients   | View settled accounts      |");
-        System.out.println("| 4   | Exit                 | Return to previous menu    |");
-        System.out.println("+-----+----------------------+----------------------------+");
+        System.out.println("\n+------------------------------------------------------------------+");
+        System.out.println("|                    VIEW CLIENT(S) INFORMATION                    |");
+        System.out.println("+------------------------------------------------------------------+");
+        System.out.println("| ID  | ACTION                        | DESCRIPTION                |");
+        System.out.println("+-----+-------------------------------+----------------------------+");
+        System.out.println("| 0   | View Single Client            | View info & transactions   |");
+        System.out.println("| 1   | View All Clients Reservations | List all & transactions    |");
+        System.out.println("| 2   | Clients w/ Balance            | View accounts with debt    |");
+        System.out.println("| 3   | Fully Paid Clients            | View settled accounts      |");
+        System.out.println("| 4   | Exit                          | Return to previous menu    |");
+        System.out.println("| 5   | See All Client Information    | List all registered clients|");
+        System.out.println("+-----+-------------------------------+----------------------------+");
         System.out.print("What do you want to do? (type the number): ");
         int choice = Utils.scanner.nextInt();
         Utils.scanner.nextLine();
@@ -124,22 +125,98 @@ public class Receptionist extends User {
             String searchId = Utils.scanner.nextLine().trim();
             seeClientInformation(searchId);
             reservations = fetchReservations("userId", searchId);
+            handleSortAndDisplayMenu(reservations);
         } else if (choice == 1) {
             reservations = fetchReservations("ALL", "");
+            handleSortAndDisplayMenu(reservations);
         } else if (choice == 2) {
             reservations = fetchReservations("status", "With-Balance");
+            handleSortAndDisplayMenu(reservations);
         } else if (choice == 3) {
             reservations = fetchReservations("status", "Paid-in-Full");
+            handleSortAndDisplayMenu(reservations);
         } else if (choice == 4) {
             return;
+        } else if (choice == 5) {
+            viewAllClients();
         } else {
             System.out.println("\n+---------------------------------------------------------+");
             System.out.println("| [!] ERROR: Invalid choice. Returning to menu...         |");
             System.out.println("+---------------------------------------------------------+");
             return;
         }
+    }
 
-        handleSortAndDisplayMenu(reservations);
+    public void viewAllClients() {
+        System.out.println("\n+---------------------------------------------------------+");
+        System.out.println("|                   ALL REGISTERED CLIENTS                |");
+        System.out.println("+---------------------------------------------------------+");
+
+        File clientFile = new File("CLIENT.txt");
+        if (!clientFile.exists()) {
+            System.out.println("| [!] NOTIFICATION: No client records found.              |");
+            System.out.println("+---------------------------------------------------------+");
+            return;
+        }
+
+        int count = 0;
+        try (BufferedReader reader = new BufferedReader(new FileReader(clientFile))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) continue;
+                count++;
+
+                String firstName = extractValue(line, "firstName");
+                String lastName  = extractValue(line, "lastName");
+                String fullName  = firstName + " " + lastName;
+
+                System.out.println("+---------------------------------------------------------+");
+                System.out.printf("| CLIENT #%-7d | %-37s |%n", count, fullName);
+                System.out.println("+-----------------+---------------------------------------+");
+
+                String[] dataPairs = line.split(",");
+                for (String pair : dataPairs) {
+                    String[] keyValue = pair.split("=");
+                    if (keyValue.length == 2) {
+                        String key   = keyValue[0].trim();
+                        String value = keyValue[1].trim();
+
+                        String displayKey = "";
+                        switch (key) {
+                            case "userId":         displayKey = "User ID";        break;
+                            case "lastName":       displayKey = "Last Name";      break;
+                            case "middleName":     displayKey = "Middle Name";    break;
+                            case "firstName":      displayKey = "First Name";     break;
+                            case "address":        displayKey = "Address";        break;
+                            case "contactNumber":  displayKey = "Contact No.";    break;
+                            case "emailAddress":   displayKey = "Email";          break;
+                            default:               displayKey = key;
+                        }
+
+                        // Truncate long values (e.g. UUID) so table doesn't break
+                        if (value.length() > 37) {
+                            value = value.substring(0, 34) + "...";
+                        }
+
+                        System.out.printf("| %-15s | %-37s |%n", displayKey, value);
+                    }
+                }
+                System.out.println("+-----------------+---------------------------------------+");
+            }
+
+            if (count == 0) {
+                System.out.println("| [!] NOTIFICATION: No client records found.              |");
+                System.out.println("+---------------------------------------------------------+");
+            } else {
+                System.out.println("\n Total clients found: " + count);
+            }
+
+        } catch (IOException e) {
+            System.out.println("\n+---------------------------------------------------------+");
+            System.out.println("| [!] CRITICAL ERROR: FILE READING FAILED                 |");
+            System.out.printf("| %-55s |%n", "Reason: " + e.getMessage());
+            System.out.println("+---------------------------------------------------------+");
+        }
     }
 
     private void handleSortAndDisplayMenu(List<String> reservations) {
@@ -245,7 +322,7 @@ public class Receptionist extends User {
     }
 
     private String getClientFullName(String targetUserId) {
-        try (BufferedReader reader = new BufferedReader(new FileReader("CLIENT.txt"))) {
+        try (BufferedReader reader = new BufferedReader(new FileReader("RECEPTIONIST.txt"))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 if (line.contains("userId=" + targetUserId)) {
@@ -275,7 +352,6 @@ public class Receptionist extends User {
                     case "startDateTime": displayKey = "Check-In Date"; break;
                     case "endDateTime": displayKey = "Check-Out Date"; break;
                     case "guests": displayKey = "Total Guests"; break;
-// --- NEW: Intercept and summarize the Facilities ---
                     case "facilities":
                         displayKey = "Facilities";
                         if (value.equals("None") || value.isEmpty()) {
@@ -305,16 +381,11 @@ public class Receptionist extends User {
 
                             value = formattedFacilities.toString();
 
-                            // SAFETY NET: If the list is still somehow longer than 37 chars,
-                            // add "..." so it doesn't push your right-side table border out!
                             if (value.length() > 37) {
                                 value = value.substring(0, 34) + "...";
                             }
                         }
                         break;
-                    // ----------------------------------------------------
-
-                    // --- NEW: Intercept and summarize the foodDetails ---
                     case "foodDetails":
                         displayKey = "Meal Plan";
                         if (value.equals("None") || value.isEmpty()) {

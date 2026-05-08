@@ -432,13 +432,28 @@ public class Client extends User {
 
         int count = 0;
 
+        // Define the table format layout
+        String tableFormat = "%-5s | %-16s | %-16s | %-6s | %-25s | %-8s | %-8s | %-8s | %-10s | %-5s%n";
+        String divider = "---------------------------------------------------------------------------------------------------------------------------------";
+
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = reader.readLine()) != null) {
 
                 if (line.contains("userId=" + this.userId)) {
+
+                    // Print headers only once on the first found reservation
+                    if (count == 0) {
+                        System.out.printf(tableFormat, "ID", "Start Time", "End Time", "Guests", "Facilities", "Total", "Paid", "Balance", "Status", "In?");
+                        System.out.println(divider);
+                    }
+
                     count++;
-                    System.out.println("\n--- Reservation #" + count + " ---");
+
+                    // Set default values in case a key is missing
+                    String resId = "N/A", start = "N/A", end = "N/A", guests = "0";
+                    String facilities = "None", total = "0", paid = "0", balance = "0";
+                    String status = "N/A", checkedIn = "No";
 
                     String[] dataPairs = line.split(",");
                     for (String pair : dataPairs) {
@@ -448,36 +463,38 @@ public class Client extends User {
                             String key = keyValue[0];
                             String value = keyValue[1];
 
-                            String displayKey = "";
+                            // Assign the value to the correct variable instead of printing immediately
                             switch (key) {
-                                case "reservationId": displayKey = "Reservation ID"; break;
-                                case "userId": continue;
-                                case "startDateTime": displayKey = "Start Time"; break;
-                                case "endDateTime": displayKey = "End Time"; break;
-                                case "guests": displayKey = "Number of Guests"; break;
+                                case "reservationId": resId = value; break;
+                                case "startDateTime": start = value; break;
+                                case "endDateTime": end = value; break;
+                                case "guests": guests = value; break;
                                 case "facilities":
-                                    displayKey = "Facilities";
-                                    value = value.replace("-", ", ");
-                                    if (value.endsWith(", ")) value = value.substring(0, value.length() - 2);
-                                    break;
-                                case "grandTotal": displayKey = "Grand Total"; break;
-                                case "amountPaid": displayKey = "Amount Paid"; break;
-                                case "balance": displayKey = "Balance"; break;
-                                case "status": displayKey = "Payment Status"; break;
-                                case "checkedIn": displayKey = "Checked In"; break;
-                                default: displayKey = key;
-                            }
+                                    facilities = value.replace("-", ", ");
+                                    if (facilities.endsWith(", ")) facilities = facilities.substring(0, facilities.length() - 2);
 
-                            System.out.printf("%-18s : %s%n", displayKey, value);
+                                    // Keep facilities string from breaking the table format
+                                    if (facilities.length() > 22) facilities = facilities.substring(0, 22) + "...";
+                                    break;
+                                case "grandTotal": total = value; break;
+                                case "amountPaid": paid = value; break;
+                                case "balance": balance = value; break;
+                                case "status": status = value; break;
+                                case "checkedIn": checkedIn = value; break;
+                            }
                         }
                     }
-                    System.out.println("----------------------");
+
+                    // Print the fully assembled row for this reservation
+                    System.out.printf(tableFormat, resId, start, end, guests, facilities, total, paid, balance, status, checkedIn);
                 }
             }
 
             if (count == 0) {
                 System.out.println("No reservations found under your account.");
                 System.out.println("----------------------------------\n");
+            } else {
+                System.out.println(divider + "\n");
             }
 
         } catch (IOException e) {
@@ -549,12 +566,19 @@ public class Client extends User {
         }
 
         int minute = 0;
+
         while (true) {
-            System.out.print("Enter Minute (0-59): ");
+            System.out.print("Enter Minute (0 or 30): ");
+
             try {
                 minute = Integer.parseInt(Utils.scanner.nextLine().trim());
-                if (minute >= 0 && minute <= 59) break;
-                System.out.println("[!] Minutes must be between 0 and 59.");
+
+                if (minute == 0 || minute == 30) {
+                    break;
+                }
+
+                System.out.println("[!] Minute must only be 0 or 30.");
+
             } catch (NumberFormatException e) {
                 System.out.println("[!] Please enter a valid number.");
             }

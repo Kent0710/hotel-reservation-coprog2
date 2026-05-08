@@ -1,9 +1,9 @@
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileReader;
-import java.io.IOException;
-import java.io.BufferedWriter;
 import java.io.FileWriter;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -107,77 +107,81 @@ public class Manager extends User {
     }
 
     private void handleCancellation() {
-        System.out.println("\n+---------------------------------------------------------+");
-        System.out.println("|             PROCESS A CANCELLATION REQUEST              |");
-        System.out.println("+---------------------------------------------------------+");
-        System.out.print("Enter the exact Transaction Number to cancel: ");
-        String targetReservationId = Utils.scanner.nextLine().trim();
-
-        File reserveFile = new File("RESERVE.txt");
-        if (!reserveFile.exists()) {
+        do {
             System.out.println("\n+---------------------------------------------------------+");
-            System.out.println("| [!] NOTIFICATION: No reservations in system yet.        |");
+            System.out.println("|             PROCESS A CANCELLATION REQUEST              |");
             System.out.println("+---------------------------------------------------------+");
-            return;
-        }
+            System.out.print("Enter the exact Transaction Number to cancel: ");
+            String targetReservationId = Utils.scanner.nextLine().trim();
 
-        List<String> remainingReservations = new ArrayList<>();
-        boolean isFound = false;
-        String recordToMove = "";
+            File reserveFile = new File("RESERVE.txt");
+            if (!reserveFile.exists()) {
+                System.out.println("\n+---------------------------------------------------------+");
+                System.out.println("| [!] NOTIFICATION: No reservations in system yet.        |");
+                System.out.println("+---------------------------------------------------------+");
+                return;
+            }
 
-        try (BufferedReader reader = new BufferedReader(new FileReader(reserveFile))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (line.contains("reservationId=" + targetReservationId)) {
-                    isFound = true;
+            List<String> remainingReservations = new ArrayList<>();
+            boolean isFound = false;
+            String recordToMove = "";
 
-                    if (line.contains("checkedIn=Guest Checked-In")) {
-                        System.out.println("\n+---------------------------------------------------------+");
-                        System.out.println("| [!] WARNING: GUEST IS ALREADY CHECKED IN                |");
-                        System.out.println("| Proceeding forcibly cancels their active stay.          |");
-                        System.out.println("+---------------------------------------------------------+");
+            try (BufferedReader reader = new BufferedReader(new FileReader(reserveFile))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (line.contains("reservationId=" + targetReservationId)) {
+                        isFound = true;
+
+                        if (line.contains("checkedIn=Guest Checked-In")) {
+                            System.out.println("\n+---------------------------------------------------------+");
+                            System.out.println("| [!] WARNING: GUEST IS ALREADY CHECKED IN                |");
+                            System.out.println("| Proceeding forcibly cancels their active stay.          |");
+                            System.out.println("+---------------------------------------------------------+");
+                        }
+
+                        line = line.replace("status=With-Balance", "status=CANCELLED")
+                                .replace("status=Paid-in-Full", "status=CANCELLED");
+                        recordToMove = line;
+
+                    } else {
+                        remainingReservations.add(line);
                     }
-
-                    line = line.replace("status=With-Balance", "status=CANCELLED")
-                            .replace("status=Paid-in-Full", "status=CANCELLED");
-                    recordToMove = line;
-
-                } else {
-                    remainingReservations.add(line);
                 }
+            } catch (IOException e) {
+                System.out.println("\n+---------------------------------------------------------+");
+                System.out.println("| [!] CRITICAL ERROR: File read failure on RESERVE.txt    |");
+                System.out.println("+---------------------------------------------------------+");
+                return;
             }
-        } catch (IOException e) {
-            System.out.println("\n+---------------------------------------------------------+");
-            System.out.println("| [!] CRITICAL ERROR: File read failure on RESERVE.txt    |");
-            System.out.println("+---------------------------------------------------------+");
-            return;
-        }
 
-        if (!isFound) {
-            System.out.println("\n+---------------------------------------------------------+");
-            System.out.println("| [!] ERROR: RECORD NOT FOUND                             |");
-            System.out.println("| Could not find a reservation matching that ID.          |");
-            System.out.println("+---------------------------------------------------------+");
-            return;
-        }
+            if (!isFound) {
+                System.out.println("\n+---------------------------------------------------------+");
+                System.out.println("| [!] ERROR: RECORD NOT FOUND                             |");
+                System.out.println("| Could not find a reservation matching that ID.          |");
+                System.out.println("+---------------------------------------------------------+");
+            } else {
+                try (BufferedWriter writer = new BufferedWriter(new FileWriter(reserveFile, false))) {
+                    for (String resLine : remainingReservations) {
+                        writer.write(resLine);
+                        writer.newLine();
+                    }
+                } catch (IOException e) { return; }
 
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(reserveFile, false))) {
-            for (String resLine : remainingReservations) {
-                writer.write(resLine);
-                writer.newLine();
+                try (BufferedWriter writer = new BufferedWriter(new FileWriter("CANCELLED.txt", true))) {
+                    writer.write(recordToMove);
+                    writer.newLine();
+                    System.out.println("\n+---------------------------------------------------------+");
+                    System.out.println("|             STATUS: CANCELLATION SUCCESSFUL             |");
+                    System.out.println("+---------------------------------------------------------+");
+                    System.out.println("| Removed from active system & logged in CANCELLED.txt    |");
+                    System.out.println("| Rooms attached to this reservation are now freed up.    |");
+                    System.out.println("+---------------------------------------------------------+");
+                } catch (IOException e) {}
             }
-        } catch (IOException e) { return; }
 
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter("CANCELLED.txt", true))) {
-            writer.write(recordToMove);
-            writer.newLine();
-            System.out.println("\n+---------------------------------------------------------+");
-            System.out.println("|             STATUS: CANCELLATION SUCCESSFUL             |");
-            System.out.println("+---------------------------------------------------------+");
-            System.out.println("| Removed from active system & logged in CANCELLED.txt    |");
-            System.out.println("| Rooms attached to this reservation are now freed up.    |");
-            System.out.println("+---------------------------------------------------------+");
-        } catch (IOException e) {}
+            System.out.print("\nCancel another reservation? (yes/no): ");
+
+        } while (Utils.scanner.nextLine().trim().equalsIgnoreCase("yes"));
     }
 
     private void viewLedgerFile(String fileName, String title) {
